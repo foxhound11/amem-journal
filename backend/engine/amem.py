@@ -38,31 +38,31 @@ The new memory:
   context: {context}
   keywords: {keywords}
 
-The nearest neighbor memories:
+The nearest neighbor memories (USE THESE EXACT memory_id VALUES in suggested_connections):
 {nearest_neighbors}
 
 Based on this information, determine:
 1. Should this memory trigger evolution? Consider its relationships with other memories.
 2. What specific actions should be taken?
-   - "strengthen": Create links from the new memory to relevant neighbors. Also suggest updated tags for the NEW memory.
+   - "strengthen": Create links from the new memory to relevant neighbors. Copy the exact memory_id UUID values into suggested_connections.
    - "update_neighbor": Update the context and tags of the EXISTING neighbor memories based on the new understanding.
 
 The number of neighbors is {neighbor_count}.
+
+IMPORTANT RULES:
+- In suggested_connections, you MUST use the exact UUID values from memory_id shown above. Do not use placeholder strings like 'neighbor_id_1'.
+- new_context_neighborhood length MUST equal {neighbor_count}
+- new_tags_neighborhood length MUST equal {neighbor_count}
 
 Return your decision in JSON format:
 {{
     "should_evolve": true/false,
     "actions": ["strengthen", "update_neighbor"],
-    "suggested_connections": ["neighbor_id_1", "neighbor_id_2"],
+    "suggested_connections": ["<actual-uuid-from-above>", "<actual-uuid-from-above>"],
     "tags_to_update": ["tag_1", "tag_2"],
     "new_context_neighborhood": ["updated context for neighbor 1", "updated context for neighbor 2"],
     "new_tags_neighborhood": [["tag_a", "tag_b"], ["tag_c", "tag_d"]]
 }}
-
-IMPORTANT: 
-- new_context_neighborhood length MUST equal {neighbor_count}
-- new_tags_neighborhood length MUST equal {neighbor_count}
-- If a neighbor doesn't need updating, keep its original context/tags unchanged.
 """
 
 
@@ -326,25 +326,28 @@ Content for analysis:
                             update_data["tags"] = new_tags_list[i]
 
                         if update_data:
-                            # Record evolution in history
+                            # Snapshot the actual changes BEFORE we mutate update_data
+                            # (avoids circular reference: update_data -> evolution_history -> entry -> changes -> update_data)
+                            changes_snapshot = {k: v for k, v in update_data.items()}
                             evolution_entry = {
                                 "triggered_by": new_note.get("concept", "unknown"),
-                                "changes": update_data,
+                                "changes": changes_snapshot,
                             }
-                            # Fetch current history
+                            # Fetch current history and append
                             existing = self._supabase_get(
                                 "amem_memories",
                                 f"id=eq.{neighbor_id}&select=evolution_history"
                             )
                             current_history = []
                             if existing and existing[0].get("evolution_history"):
-                                current_history = existing[0]["evolution_history"]
+                                current_history = list(existing[0]["evolution_history"])
                             current_history.append(evolution_entry)
                             update_data["evolution_history"] = current_history
 
                             success = self._supabase_patch("amem_memories", neighbor_id, update_data)
                             if success:
                                 print(f"  -> EVOLVED neighbor {neighbor_id[:8]}... tags={update_data.get('tags', 'unchanged')}")
+
 
             return should_evolve, suggested_links, new_tags
 
@@ -427,8 +430,16 @@ Content for analysis:
 
             new_id = row.get("id")
 
-            # Store edges from evolution
+            # Store edges from evolution — validate real UUIDs first
+            import re
+            uuid_pattern = re.compile(
+                r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+                re.IGNORECASE
+            )
             for target_id in edge_targets:
+                if not uuid_pattern.match(str(target_id)):
+                    print(f"  -> Skipping invalid edge target (not a UUID): {target_id}")
+                    continue
                 self._supabase_post("amem_edges", {
                     "user_id": self.user_id,
                     "source_id": new_id,
