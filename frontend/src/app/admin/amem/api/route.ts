@@ -1,25 +1,50 @@
 import { NextResponse } from 'next/server';
-import path from 'path';
-import fs from 'fs';
+import { createClient } from '@/lib/supabase-server';
 
-// Force dynamic so it doesn't cache the JSON file response
+// Force dynamic — always fetch live data
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
     try {
-        // Navigate up from /frontend to /backend
-        const dataPath = path.join(process.cwd(), '..', 'backend', 'data', 'amem_viz_00000000-0000-0000-0000-000000000001.json');
+        const supabase = createClient();
 
-        if (!fs.existsSync(dataPath)) {
-            return NextResponse.json({ nodes: [], edges: [] });
+        // Verify auth — defence-in-depth on top of middleware
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (!user || authError) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const fileContents = fs.readFileSync(dataPath, 'utf8');
-        const data = JSON.parse(fileContents);
+        // Fetch this user's memory nodes
+        const { data: nodes, error: nodesError } = await supabase
+            .from('amem_memories')
+            .select('id, concept, content, tags, date')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: true });
 
-        return NextResponse.json(data);
+        if (nodesError) {
+            console.error('Graph nodes fetch error:', nodesError);
+            return NextResponse.json({ nodes: [], edges: [] }, { status: 500 });
+        }
+
+        // Fetch this user's edges
+        const { data: edgeRows, error: edgesError } = await supabase
+            .from('amem_edges')
+            .select('source_id, target_id')
+            .eq('user_id', user.id);
+
+        if (edgesError) {
+            console.error('Graph edges fetch error:', edgesError);
+            return NextResponse.json({ nodes: nodes ?? [], edges: [] }, { status: 500 });
+        }
+
+        const edges = (edgeRows ?? []).map(e => ({
+            source: e.source_id,
+            target: e.target_id,
+        }));
+
+        return NextResponse.json({ nodes: nodes ?? [], edges });
     } catch (err) {
-        console.error("Error reading AMem Viz Data:", err);
+        console.error('Graph API error:', err);
         return NextResponse.json({ nodes: [], edges: [] }, { status: 500 });
     }
 }
