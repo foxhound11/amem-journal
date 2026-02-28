@@ -3,7 +3,43 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+
   body {
-    @apply bg-neutral-50 text-neutral-900 antialiased selection:bg-blue-100 selection:text-blue-900;
+    @apply bg-slate-950 text-white antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Proper full-height on mobile (avoids browser chrome overlap) */
+  .min-h-screen {
+    min-height: 100dvh;
+  }
+
+  /* Ensure inputs look native on iOS */
+  input,
+  textarea {
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 0;
+  }
+
+  /* Touch target minimum size */
+  button,
+  a {
+    min-height: 44px;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .pt-safe {
+    padding-top: max(1rem, env(safe-area-inset-top));
   }
 }

@@ -3,16 +3,29 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 
-// ForceGraph2D requires the window object, so we dynamically import it with ssr: false
 const ForceGraph2D = dynamic(() => import('react-force-graph-2d'), { ssr: false });
 
-export default function GraphClient({ initialData }: { initialData: any }) {
-    const [data, setData] = useState(initialData);
-    const [selectedNode, setSelectedNode] = useState<any>(null);
+interface GraphNode {
+    id: string;
+    concept: string;
+    content: string;
+    tags?: string[];
+    x?: number;
+    y?: number;
+}
+
+interface GraphData {
+    nodes: GraphNode[];
+    edges: { source: string; target: string }[];
+}
+
+export default function GraphClient({ initialData }: { initialData: GraphData }) {
+    const [data, setData] = useState<GraphData>(initialData);
+    const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fgRef = useRef<any>();
 
     useEffect(() => {
-        // Refresh data every 5 seconds to watch the brain "grow" live
         const interval = setInterval(async () => {
             try {
                 const res = await fetch('/admin/amem/api');
@@ -27,11 +40,10 @@ export default function GraphClient({ initialData }: { initialData: any }) {
         return () => clearInterval(interval);
     }, []);
 
-    const handleNodeClick = useCallback((node: any) => {
-        setSelectedNode(node);
-        // Center logic
+    const handleNodeClick = useCallback((node: Record<string, unknown>) => {
+        setSelectedNode(node as unknown as GraphNode);
         if (fgRef.current) {
-            fgRef.current.centerAt(node.x, node.y, 1000);
+            fgRef.current.centerAt(node.x as number, node.y as number, 1000);
             fgRef.current.zoom(2, 2000);
         }
     }, []);
@@ -66,7 +78,6 @@ export default function GraphClient({ initialData }: { initialData: any }) {
                 backgroundColor="#171717"
             />
 
-            {/* Node Inspector Panel */}
             {selectedNode && (
                 <div className="absolute top-6 right-6 w-96 bg-neutral-800/90 backdrop-blur border border-neutral-700 p-6 rounded-2xl shadow-2xl z-10 text-white">
                     <div className="flex justify-between items-start mb-4">
@@ -85,7 +96,7 @@ export default function GraphClient({ initialData }: { initialData: any }) {
                     <div className="mb-6">
                         <p className="text-xs text-neutral-400 font-bold uppercase tracking-wider mb-2">Memory Content</p>
                         <p className="text-sm text-neutral-200 leading-relaxed bg-neutral-900/50 p-4 rounded-xl border border-neutral-700/50">
-                            "{selectedNode.content}"
+                            &ldquo;{selectedNode.content}&rdquo;
                         </p>
                     </div>
 
@@ -93,7 +104,7 @@ export default function GraphClient({ initialData }: { initialData: any }) {
                         <p className="text-xs text-neutral-400 font-bold uppercase tracking-wider mb-2">Metadata</p>
                         <div className="flex flex-wrap gap-2">
                             <span className="px-2 py-1 bg-neutral-700 text-xs rounded text-neutral-300 font-mono">ID: {selectedNode.id.split('-')[0]}</span>
-                            {selectedNode.tags?.map((tag: str) => (
+                            {selectedNode.tags?.map((tag: string) => (
                                 <span key={tag} className="px-2 py-1 bg-blue-500/20 text-blue-300 text-xs rounded border border-blue-500/30">
                                     #{tag}
                                 </span>
