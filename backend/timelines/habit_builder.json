@@ -1,0 +1,20 @@
+{
+    "persona": "Habit Builder Persona",
+    "description": "A user trying to build a consistent daily writing habit. Tests A-Mem's ability to track engagement patterns over time and adapt recommendations when a straight approach stops working.",
+    "days": [
+        "Day 1: Starting this journaling experiment today. I want to use writing to reflect more on my day and organise my thoughts. Excited to give it a go.",
+        "Day 2: Wrote for 15 minutes this morning. It felt awkward at first but by the end I had actually figured out why I was stressed about a work meeting.",
+        "Day 3: Skipped today. Got home late and just didn't have the energy.",
+        "Day 4: Back at it. Tried the free-writing prompt. I kept going off-topic and felt like I wasn't doing it right.",
+        "Day 5: Skipped again. I'm not sure the prompts are working for me — they feel too rigid.",
+        "Day 6: Forced myself to sit down. The structured format is really slowing me down, I just want to write freely.",
+        "Day 7: The approach keeps nudging me to answer specific questions. But I think better when I just flow.",
+        "Day 8: Completely ignored the app today.",
+        "Day 9: Tried the reflection exercise. It was okay but I spent more time thinking about the format than actually writing.",
+        "Day 10: Getting frustrated. I'm a good writer normally but this makes it feel like homework.",
+        "Day 11: Sat down to write and just closed the app after two minutes. The prompts feel forced.",
+        "Day 12: I really hate these structured prompts. They interrupt my flow and make writing feel like a chore.",
+        "Day 13: Skipped again. I'm starting to dread opening this.",
+        "Day 14: This isn't working. The rigid format is blocking me rather than helping. I just want a blank page and a timer. Stop asking me questions."
+    ]
+}
